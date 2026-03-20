@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PLANET-AI — Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #050a0f; --surface: #0b141d; --border: #1a2d3d;
+  --accent: #00e5ff; --accent2: #ff6b35; --text: #c8dde8;
+  --muted: #4a6070; --white: #f0faff;
+  --ok: #39ff14; --err: #ff3860;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;}
+
+.card{position:relative;z-index:1;width:100%;max-width:580px;border:1px solid var(--border);background:var(--surface);}
+
+.card-header{padding:2rem 2.5rem;border-bottom:1px solid var(--border);}
+.logo{font-family:'Space Mono',monospace;font-size:0.9rem;color:var(--accent);letter-spacing:0.12em;margin-bottom:1rem;}
+.logo span{color:var(--white);}
+h1{font-size:1.8rem;font-weight:800;color:var(--white);line-height:1.1;margin-bottom:0.5rem;}
+.subtitle{font-size:0.88rem;color:var(--muted);line-height:1.5;}
+
+.card-body{padding:2.5rem;}
+
+.step{display:flex;gap:1rem;margin-bottom:2rem;padding-bottom:2rem;border-bottom:1px solid var(--border);}
+.step:last-of-type{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.step-num{font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--accent);background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:2px;}
+.step-content{flex:1;}
+.step-title{font-size:0.95rem;font-weight:700;color:var(--white);margin-bottom:0.4rem;}
+.step-desc{font-size:0.82rem;color:var(--muted);line-height:1.5;margin-bottom:1rem;}
+
+.code-block{font-family:'Space Mono',monospace;font-size:0.72rem;background:var(--bg);border:1px solid var(--border);padding:0.9rem 1rem;color:var(--accent);line-height:1.7;overflow-x:auto;}
+
+.input-wrap{display:flex;gap:0.6rem;margin-top:0.8rem;}
+.url-input{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--white);font-family:'Space Mono',monospace;font-size:0.78rem;padding:0.75rem 1rem;outline:none;transition:border-color 0.2s;}
+.url-input::placeholder{color:var(--muted);}
+.url-input:focus{border-color:var(--accent);}
+.url-input.ok{border-color:var(--ok);}
+.url-input.err{border-color:var(--err);}
+
+.btn{padding:0.75rem 1.5rem;font-family:'Space Mono',monospace;font-size:0.72rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;border:none;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+.btn-test{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+.btn-test:hover{background:rgba(0,229,255,0.08);}
+.btn-save{background:var(--accent);color:#000;}
+.btn-save:hover{opacity:0.85;}
+.btn-save:disabled{background:var(--muted);cursor:not-allowed;}
+
+.status-msg{font-family:'Space Mono',monospace;font-size:0.72rem;margin-top:0.6rem;min-height:1.2em;display:flex;align-items:center;gap:0.5rem;}
+.status-msg.testing{color:var(--accent);}
+.status-msg.success{color:var(--ok);}
+.status-msg.error{color:var(--err);}
+
+.card-footer{padding:1.5rem 2.5rem;border-top:1px solid var(--border);display:flex;gap:1rem;flex-wrap:wrap;}
+.dash-btn{flex:1;padding:0.9rem;font-family:'Space Mono',monospace;font-size:0.7rem;text-align:center;text-decoration:none;color:var(--text);border:1px solid var(--border);transition:all 0.2s;letter-spacing:0.05em;min-width:180px;}
+.dash-btn:hover{border-color:var(--accent);color:var(--accent);}
+.dash-btn.primary{background:var(--accent);color:#000;border-color:var(--accent);}
+.dash-btn.primary:hover{opacity:0.85;}
+.dash-btn.disabled{opacity:0.35;pointer-events:none;}
+
+.saved-notice{font-family:'Space Mono',monospace;font-size:0.68rem;color:var(--ok);display:none;align-items:center;gap:0.4rem;margin-top:0.5rem;}
+.saved-notice.show{display:flex;}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <p class="logo"><span>PLANET</span>-AI</p>
+    <h1>Connect to Your<br/>Cloud Backend</h1>
+    <p class="subtitle">One-time setup. Enter your Cloud Run API URL to connect the dashboards to your live BigQuery data.</p>
+  </div>
+
+  <div class="card-body">
+
+    <!-- Step 1: Deploy API -->
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-content">
+        <h3 class="step-title">Deploy the API service to Cloud Run</h3>
+        <p class="step-desc">From your terminal, deploy the read API that serves dashboard data from BigQuery:</p>
+        <div class="code-block">cd cloud/api<br>gcloud run deploy planet-ai-api \<br>&nbsp;&nbsp;--source . \<br>&nbsp;&nbsp;--region us-central1 \<br>&nbsp;&nbsp;--allow-unauthenticated</div>
+      </div>
+    </div>
+
+    <!-- Step 2: Paste URL -->
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-content">
+        <h3 class="step-title">Paste your Cloud Run URL below</h3>
+        <p class="step-desc">After deployment, copy the URL shown (looks like <code style="font-family:'Space Mono',monospace;color:var(--accent);font-size:0.8em">https://planet-ai-api-xxxx-uc.a.run.app</code>) and paste it here:</p>
+        <div class="input-wrap">
+          <input id="urlInput" class="url-input" type="url"
+            placeholder="https://planet-ai-api-xxxx-uc.a.run.app"
+            value=""/>
+          <button class="btn btn-test" onclick="testConnection()">Test</button>
+        </div>
+        <div id="statusMsg" class="status-msg"></div>
+        <div id="savedNotice" class="saved-notice">✓ Saved — all dashboards are now configured</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card-footer">
+    <a id="btnV2V" class="dash-btn primary disabled" href="dashboards/v2v-collision.html">▶ V2V Dashboard</a>
+    <a id="btnHazard" class="dash-btn disabled" href="dashboards/hazard-map.html">🗺 Hazard Map</a>
+    <a class="dash-btn" href="index.html">← Home</a>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script>
+const input = document.getElementById("urlInput");
+const msg   = document.getElementById("statusMsg");
+const saved = document.getElementById("savedNotice");
+const btnV2V   = document.getElementById("btnV2V");
+const btnHazard = document.getElementById("btnHazard");
+
+// Load saved value
+const existing = PLANET_CONFIG.getApiUrl();
+if (existing) {
+  input.value = existing;
+  input.classList.add("ok");
+  enableDashboards();
+  saved.classList.add("show");
+}
+
+function enableDashboards() {
+  btnV2V.classList.remove("disabled");
+  btnHazard.classList.remove("disabled");
+}
+
+async function testConnection() {
+  const raw = input.value.trim();
+  if (!raw) {
+    showMsg("error", "⚠ Please enter a URL first");
+    return;
+  }
+  const url = raw.replace(/\/$/, "");
+
+  showMsg("testing", "⟳ Testing connection...");
+  input.classList.remove("ok", "err");
+
+  try {
+    const res = await fetch(url + "/health", { signal: AbortSignal.timeout(8000) });
+    if (res.ok) {
+      const data = await res.json();
+      PLANET_CONFIG.setApiUrl(url);
+      input.classList.add("ok");
+      showMsg("success", `✓ Connected! Server time: ${new Date(data.time).toLocaleTimeString()}`);
+      saved.classList.add("show");
+      enableDashboards();
+    } else {
+      throw new Error(`HTTP ${res.status}`);
+    }
+  } catch (e) {
+    input.classList.add("err");
+    showMsg("error", `✗ Could not reach server — ${e.message}`);
+  }
+}
+
+function showMsg(type, text) {
+  msg.className = "status-msg " + type;
+  msg.textContent = text;
+}
+
+// Save on Enter key
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter") testConnection();
+});
+
+// Handle return redirect
+const params = new URLSearchParams(window.location.search);
+const returnTo = params.get("return");
+if (returnTo) {
+  btnV2V.href = returnTo;
+  btnV2V.textContent = "▶ Continue to Dashboard";
+}
+</script>
+</body>
+</html>

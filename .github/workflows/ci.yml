@@ -1,0 +1,75 @@
+name: PLANET-AI CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ── Python syntax & lint check ────────────────────────────
+  lint-python:
+    name: Lint Python Cloud Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install linter
+        run: pip install flake8
+
+      - name: Lint ingestion/main.py
+        run: flake8 cloud/ingestion/main.py --max-line-length=120 --ignore=E501
+
+      - name: Lint inference/main.py
+        run: flake8 cloud/inference/main.py --max-line-length=120 --ignore=E501
+
+      - name: Check Python syntax (training scripts)
+        run: |
+          python -c "import ast; ast.parse(open('ml/training/train_pi_kit_cnn_model.py').read()); print('train_pi_kit_cnn_model.py: OK')"
+          python -c "import ast; ast.parse(open('ml/training/train_edge_model_single_sensor.py').read()); print('train_edge_model_single_sensor.py: OK')"
+
+  # ── File structure check ───────────────────────────────────
+  validate-structure:
+    name: Validate Repo Structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Check all required files exist
+        run: |
+          echo "Checking required files..."
+          test -f edge/pi_kit_master/Pi_Kit_Master_V2V.cpp      && echo "✅ Pi_Kit_Master_V2V.cpp"
+          test -f edge/pi_pod/Pi_Kit_Slave.cpp                  && echo "✅ Pi_Kit_Slave.cpp"
+          test -f cloud/ingestion/main.py                        && echo "✅ ingestion/main.py"
+          test -f cloud/inference/main.py                        && echo "✅ inference/main.py"
+          test -f cloud/ingestion/requirements.txt               && echo "✅ ingestion/requirements.txt"
+          test -f cloud/inference/requirements.txt               && echo "✅ inference/requirements.txt"
+          test -f ml/training/train_pi_kit_cnn_model.py          && echo "✅ train_pi_kit_cnn_model.py"
+          test -f ml/models/road_event_cnn_int8.tflite           && echo "✅ road_event_cnn_int8.tflite"
+          test -f dashboards/v2v_collision_dashboard.html        && echo "✅ v2v_collision_dashboard.html"
+          test -f dashboards/pi_pod_google_map_dashboard.html    && echo "✅ pi_pod_google_map_dashboard.html"
+          test -f README.md                                       && echo "✅ README.md"
+          test -f LICENSE                                         && echo "✅ LICENSE"
+          echo "All required files present ✓"
+
+  # ── Secret scan ─────────────────────────────────────────────
+  secret-scan:
+    name: Scan for Hardcoded Secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Warn about WiFi credentials in firmware
+        run: |
+          echo "⚠️  Checking for hardcoded credentials..."
+          if grep -r "OnePlus\|77777770" edge/ --include="*.cpp"; then
+            echo "WARNING: Default WiFi credentials found in firmware."
+            echo "Please update WIFI_SSID and WIFI_PASSWORD before production use."
+          else
+            echo "✓ No default credentials found."
+          fi

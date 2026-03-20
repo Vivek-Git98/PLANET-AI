@@ -1,0 +1,74 @@
+# =============================================
+# PLANET-AI .gitignore
+# =============================================
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# ----- Jupyter -----
+.ipynb_checkpoints/
+*.ipynb
+
+# ----- SECRETS & CREDENTIALS — NEVER COMMIT -----
+.env
+.env.*
+*.json.key
+service_account*.json
+credentials*.json
+gcloud-service-key.json
+secrets/
+config/local_*.py
+
+# ----- Large model files — use Git LFS or GCS -----
+*.pb
+*.keras
+*.keras.zip
+pipod_models_saved_model.pb
+
+# ----- Arduino / PlatformIO -----
+.pio/
+.pioenvs/
+.piolibdeps/
+*.elf
+*.bin
+*.hex
+*.map
+
+# ----- IDE & OS -----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----- Logs & temp -----
+*.log
+logs/
+tmp/
+temp/
+test_output/
+
+# ----- Training data (may be large / private) -----
+data/
+datasets/
+*.xlsx
+*.csv
+
+# ----- Generated model outputs from training -----
+road_event_mlp_int8.tflite
+road_event_mlp_model.h

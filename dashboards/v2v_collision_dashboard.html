@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLANET AI - V2V Collision Dashboard</title>
+
+  <!-- Leaflet & Chart.js -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #05081b 0%, #151b3a 100%);
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 20px;
+      border-bottom: 2px solid #4da6ff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .header h1 {
+      margin: 0;
+      color: #4da6ff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .config-top {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .config-top input {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #4da6ff;
+      background: #0d1429;
+      color: #fff;
+      font-size: 14px;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .config-top button {
+      padding: 8px 16px;
+      background: #4da6ff;
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .config-top button:hover {
+      background: #66b3ff;
+      transform: translateY(-2px);
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(77, 166, 255, 0.2);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff4444;
+      animation: blink 1s infinite;
+    }
+
+    .status-dot.connected {
+      background: #4da6ff;
+      animation: none;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.5; }
+    }
+
+    .help-box {
+      background: rgba(77, 166, 255, 0.15);
+      border: 1px solid #4da6ff;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #ccc;
+      line-height: 1.5;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1200px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(19, 24, 56, 0.96);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(77, 166, 255, 0.25);
+    }
+
+    h2 {
+      margin-bottom: 12px;
+      color: #4da6ff;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .map-container { grid-column: 1 / -1; }
+    #map {
+      width: 100%;
+      height: 550px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .dot-my    { background: #4da6ff; }
+    .dot-nei   { background: #66b3ff; }
+    .dot-risk  { background: #ff4444; }
+    .dot-crit  { background: #ffea00; }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    @media (max-width: 768px) {
+      .status-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .status-item {
+      background: rgba(10, 15, 35, 0.9);
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      border-left: 4px solid #4da6ff;
+    }
+
+    .status-label {
+      font-size: 11px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .status-value {
+      font-size: 17px;
+      font-weight: bold;
+      margin-top: 6px;
+      color: #4da6ff;
+    }
+
+    .collision-banner {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      display: none;
+      color: #fff;
+    }
+
+    .collision-normal {
+      background: linear-gradient(135deg, #7a1b1b 0%, #ff3b3b 100%);
+      box-shadow: 0 0 16px rgba(255, 80, 80, 0.7);
+    }
+
+    .collision-critical {
+      background: linear-gradient(135deg, #ff8c00 0%, #ff0000 100%);
+      box-shadow: 0 0 22px rgba(255, 255, 0, 0.9);
+    }
+
+    .collision-title {
+      font-weight: bold;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .vehicle-list {
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .vehicle-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .vehicle-table th,
+    .vehicle-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(77, 166, 255, 0.18);
+    }
+
+    .vehicle-table th {
+      background: rgba(77, 166, 255, 0.22);
+      color: #4da6ff;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .vehicle-table tr:hover {
+      background: rgba(77, 166, 255, 0.12);
+    }
+
+    .vehicle-row-risk {
+      background: rgba(255, 68, 68, 0.16);
+    }
+
+    .vehicle-row-critical {
+      background: rgba(255, 234, 0, 0.22);
+    }
+
+    .chart-container {
+      position: relative;
+      height: 230px;
+      margin-top: 10px;
+    }
+
+    #hudContainer {
+      box-shadow: 0 0 25px rgba(0, 255, 128, 0.2);
+    }
+
+    .footer {
+      text-align: center;
+      padding: 16px;
+      color: #999;
+      font-size: 12px;
+      border-top: 1px solid rgba(77, 166, 255, 0.25);
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🚗 PLANET AI – V2V Collision Dashboard</h1>
+    <div class="config-top">
+      <input id="serverIP" type="text" placeholder="ESP32 IP e.g. 192.168.x.x" />
+      <button onclick="saveConfig()">🔗 Connect ESP32</button>
+      <div class="status-indicator">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">Disconnected</span>
+      </div>
+    </div>
+    <div class="help-box">
+      1. Open ESP32 Serial Monitor and note its IP address (Wi‑Fi).<br />
+      2. Enter that IP above (no “http://”), click “Connect ESP32”.<br />
+      3. Both cars must be running this firmware on the same Wi‑Fi network.
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- MAP -->
+    <div class="map-container card">
+      <h2>🗺️ Real‑Time Positions</h2>
+      <div id="map"></div>
+      <div class="legend">
+        <div class="legend-item">
+          <span class="legend-dot dot-my"></span><span>Your car</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot dot-nei"></span><span>Other vehicles</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot dot-risk"></span><span>Collision risk (predicted)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot dot-crit"></span><span>Too close (&lt; 1 m)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUS + ALERT -->
+    <div class="card">
+      <h2>📊 Your Vehicle Status</h2>
+      <div class="status-grid">
+        <div class="status-item">
+          <div class="status-label">Vehicle ID</div>
+          <div id="yourID" class="status-value">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-label">Latitude</div>
+          <div id="yourLat" class="status-value" style="font-size:13px;">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-label">Longitude</div>
+          <div id="yourLon" class="status-value" style="font-size:13px;">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-label">Speed</div>
+          <div id="yourSpd" class="status-value">0 km/h</div>
+        </div>
+        <div class="status-item">
+          <div class="status-label">Heading</div>
+          <div id="yourHdg" class="status-value">0°</div>
+        </div>
+        <div class="status-item">
+          <div class="status-label">Satellites</div>
+          <div id="yourSats" class="status-value">0</div>
+        </div>
+      </div>
+
+      <div id="collisionBanner" class="collision-banner">
+        <div class="collision-title" id="collisionTitle">No alert</div>
+        <div id="collisionText" style="font-size:13px; line-height:1.5;">
+          –
+        </div>
+      </div>
+    </div>
+
+    <!-- NEIGHBOR TABLE -->
+    <div class="card">
+      <h2>🚘 Nearby Vehicles (BLE)</h2>
+      <div id="vehicleList" class="vehicle-list">
+        <div style="color:#aaa; text-align:center; padding:18px; font-style:italic;">
+          👉 Connect to ESP32 to see nearby vehicles
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="card">
+      <h2>📈 Minimum Distance Trend</h2>
+      <div class="chart-container">
+        <canvas id="distanceChart"></canvas>
+      </div>
+      <div id="updateTime" style="margin-top:6px;font-size:11px;color:#aaa;">
+        Last update: Never
+      </div>
+    </div>
+
+    <!-- FUTURISTIC V2V HUD MAP -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <h2>🛰️ V2V Collision HUD (Stylized)</h2>
+      <div id="hudContainer" style="position:relative; height:420px; background:#050814; border-radius:12px; overflow:hidden;">
+        <canvas id="hudCanvas" style="width:100%; height:100%;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    PLANET AI – Experimental V2V Collision Dashboard (for testing only)
+  </div>
+
+  <script>
+    let map, myMarker, neighborMarkers = {};
+    let myCircle100m = null;
+    let distanceChart, updateCounter = 0;
+    let serverIP = localStorage.getItem("serverIP") || "";
+    let apiUrl = "";
+    let fetchTimer = null;
+
+    document.getElementById("serverIP").value = serverIP;
+
+    // Leaflet map
+    map = L.map("map").setView([28.5, 77.2], 17);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap contributors",
+      maxZoom: 19
+    }).addTo(map);
+    L.control.scale().addTo(map);
+
+    // Chart.js
+    const ctx = document.getElementById("distanceChart").getContext("2d");
+    distanceChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [{
+          label: "Min distance (m)",
+          data: [],
+          borderColor: "#4da6ff",
+          backgroundColor: "rgba(77,166,255,0.12)",
+          borderWidth: 2,
+          tension: 0.25,
+          fill: true,
+          pointRadius: 2.5,
+          pointBackgroundColor: "#4da6ff"
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            ticks: { color: "#aaa", font: { size: 10 } },
+            grid: { color: "rgba(77,166,255,0.1)" }
+          },
+          y: {
+            ticks: { color: "#aaa", font: { size: 10 } },
+            grid: { color: "rgba(77,166,255,0.12)" },
+            min: 0
+          }
+        },
+        plugins: {
+          legend: { labels: { color: "#aaa", font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: "rgba(0,0,0,0.85)",
+            titleColor: "#4da6ff",
+            bodyColor: "#fff"
+          }
+        }
+      }
+    });
+
+    function setStatus(connected) {
+      const dot = document.getElementById("statusDot");
+      const text = document.getElementById("statusText");
+      if (connected) {
+        dot.classList.add("connected");
+        text.textContent = "Connected ✓";
+        text.style.color = "#4da6ff";
+      } else {
+        dot.classList.remove("connected");
+        text.textContent = "Disconnected";
+        text.style.color = "#ff4444";
+      }
+    }
+
+    function saveConfig() {
+      const ip = document.getElementById("serverIP").value.trim();
+      if (!ip) {
+        alert("Enter ESP32 IP from Serial Monitor (e.g. 192.168.1.120)");
+        return;
+      }
+      serverIP = ip.replace("http://", "").replace("/", "");
+      localStorage.setItem("serverIP", serverIP);
+      apiUrl = `http://${serverIP}/api/data`;
+
+      if (fetchTimer) clearInterval(fetchTimer);
+      testOnce();
+      fetchTimer = setInterval(pollData, 500);
+    }
+
+    async function testOnce() {
+      try {
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        setStatus(true);
+        applyData(data);
+      } catch (e) {
+        console.error(e);
+        setStatus(false);
+        document.getElementById("vehicleList").innerHTML =
+          `<div style="color:#f55;text-align:center;padding:18px;">
+             ❌ Cannot reach ESP32 at ${serverIP}<br/>
+             Check Wi‑Fi, IP and that /api/data works in browser.
+           </div>`;
+      }
+    }
+
+    async function pollData() {
+      try {
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        setStatus(true);
+        applyData(data);
+      } catch (e) {
+        setStatus(false);
+      }
+    }
+
+    // HUD globals
+    const hudCanvas = document.getElementById("hudCanvas");
+    const hudCtx    = hudCanvas.getContext("2d");
+    let lastDataForHud = null;
+
+    function resizeHud() {
+      if (!hudCanvas) return;
+      const box = hudCanvas.getBoundingClientRect();
+      hudCanvas.width  = box.width  * window.devicePixelRatio;
+      hudCanvas.height = box.height * window.devicePixelRatio;
+      hudCtx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      drawHud(lastDataForHud);
+    }
+    window.addEventListener("resize", resizeHud);
+
+    function applyData(data) {
+      updateCounter++;
+
+      // Own status
+      document.getElementById("yourID").textContent  = "V" + data.id;
+      document.getElementById("yourLat").textContent = data.lat.toFixed(6);
+      document.getElementById("yourLon").textContent = data.lon.toFixed(6);
+      document.getElementById("yourSpd").textContent = data.spd.toFixed(1) + " km/h";
+      document.getElementById("yourHdg").textContent = data.hdg.toFixed(1) + "°";
+      document.getElementById("yourSats").textContent = data.sats + " 📡";
+      document.getElementById("updateTime").textContent =
+        "Last update: " + new Date().toLocaleTimeString();
+
+      // Chart
+      if (distanceChart.data.labels.length > 120) {
+        distanceChart.data.labels.shift();
+        distanceChart.data.datasets[0].data.shift();
+      }
+      const tLabel = (updateCounter / 2).toFixed(1) + "s";
+      distanceChart.data.labels.push(tLabel);
+      distanceChart.data.datasets[0].data.push(data.min_dist);
+      distanceChart.update("none");
+
+      // Map: my position & 100 m circle
+      const myPos = [data.lat, data.lon];
+      if (!myMarker) {
+        myMarker = L.circleMarker(myPos, {
+          radius: 12,
+          color: "#4da6ff",
+          fillColor: "#4da6ff",
+          fillOpacity: 0.9,
+          weight: 3
+        }).addTo(map);
+      } else {
+        myMarker.setLatLng(myPos);
+      }
+
+      // 100 m communication circle
+      if (!myCircle100m) {
+        myCircle100m = L.circle(myPos, {
+          radius: 100,
+          color: "#ff4444",
+          weight: 2,
+          fillColor: "#00ff00",
+          fillOpacity: 0.18
+        }).addTo(map);
+      } else {
+        myCircle100m.setLatLng(myPos);
+      }
+
+      map.setView(myPos, map.getZoom());
+
+      // Neighbors table + markers
+      const list = document.getElementById("vehicleList");
+      const neighbors = data.neighbors || [];
+      if (!neighbors.length) {
+        list.innerHTML =
+          '<div style="color:#aaa;text-align:center;padding:18px;font-style:italic;">No nearby vehicles detected</div>';
+      } else {
+        let rows = "";
+        neighbors.forEach(n => {
+          const isCollision = data.alert === 1 && data.alert_id === n.id;
+          const isCritical  = data.critical === 1 && n.dist < 1.0;
+          const rowClass = isCritical
+            ? "vehicle-row-critical"
+            : (isCollision ? "vehicle-row-risk" : "");
+
+          rows += `
+            <tr class="${rowClass}">
+              <td>V${n.id}</td>
+              <td>${n.dist.toFixed(2)} m</td>
+              <td>${n.spd.toFixed(1)} km/h</td>
+              <td>${n.hdg.toFixed(0)}°</td>
+            </tr>
+          `;
+
+          const pos = [n.lat, n.lon];
+          if (!neighborMarkers[n.id]) {
+            neighborMarkers[n.id] = L.circleMarker(pos, {
+              radius: 9,
+              color: "#66b3ff",
+              fillColor: "#66b3ff",
+              fillOpacity: 0.75,
+              weight: 2
+            }).addTo(map);
+          } else {
+            neighborMarkers[n.id].setLatLng(pos);
+          }
+          const style = isCritical
+            ? { color: "#ffea00", fillColor: "#ffea00", radius: 14, weight: 3 }
+            : (isCollision
+                ? { color: "#ff4444", fillColor: "#ff4444", radius: 12, weight: 3 }
+                : { color: "#66b3ff", fillColor: "#66b3ff", radius: 9, weight: 2 });
+          neighborMarkers[n.id].setStyle(style);
+
+          const popup = `
+            <strong>Vehicle V${n.id}</strong><br/>
+            Dist: ${n.dist.toFixed(2)} m<br/>
+            Speed: ${n.spd.toFixed(1)} km/h<br/>
+            Heading: ${n.hdg.toFixed(0)}°
+          `;
+          neighborMarkers[n.id].bindPopup(popup);
+        });
+
+        list.innerHTML = `
+          <table class="vehicle-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Distance</th>
+                <th>Speed</th>
+                <th>Heading</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      }
+
+      // Collision / critical banner
+      const banner = document.getElementById("collisionBanner");
+      const title  = document.getElementById("collisionTitle");
+      const text   = document.getElementById("collisionText");
+
+      if (data.critical === 1) {
+        banner.style.display = "block";
+        banner.className = "collision-banner collision-critical";
+        title.textContent = "CRITICAL: VEHICLE TOO CLOSE (< 1 m)";
+        text.textContent =
+          "Immediate braking may be required. Check surroundings before braking.";
+      } else if (data.alert === 1 && data.alert_id > 0) {
+        banner.style.display = "block";
+        banner.className = "collision-banner collision-normal";
+        title.textContent = `COLLISION RISK: Vehicle V${data.alert_id}`;
+        text.textContent =
+          `Predicted minimum distance: ${data.alert_dcpa.toFixed(2)} m ` +
+          `in about ${data.alert_ttc.toFixed(2)} s if both cars keep current path.`;
+      } else {
+        banner.style.display = "none";
+      }
+
+      // HUD
+      lastDataForHud = data;
+      drawHud(data);
+    }
+
+    function drawHud(data) {
+      if (!hudCanvas) return;
+      const w = hudCanvas.clientWidth;
+      const h = hudCanvas.clientHeight;
+      hudCtx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+
+      const bgGrad = hudCtx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h));
+      bgGrad.addColorStop(0, "#050a18");
+      bgGrad.addColorStop(1, "#02030b");
+      hudCtx.fillStyle = bgGrad;
+      hudCtx.fillRect(0, 0, w, h);
+
+      hudCtx.strokeStyle = "rgba(0,255,200,0.18)";
+      hudCtx.lineWidth = 1;
+      hudCtx.beginPath();
+      hudCtx.moveTo(cx, 0);
+      hudCtx.lineTo(cx, h);
+      hudCtx.moveTo(0, cy);
+      hudCtx.lineTo(w, cy);
+      hudCtx.stroke();
+
+      if (!data) return;
+
+      const radiusPx = Math.min(w, h) * 0.40;
+      const circleGrad = hudCtx.createRadialGradient(
+        cx, cy, radiusPx * 0.2, cx, cy, radiusPx
+      );
+      circleGrad.addColorStop(0, "rgba(0,255,0,0.18)");
+      circleGrad.addColorStop(1, "rgba(0,255,0,0.03)");
+
+      hudCtx.lineWidth = 3;
+      hudCtx.strokeStyle = "rgba(0,255,0,0.7)";
+      hudCtx.beginPath();
+      hudCtx.arc(cx, cy, radiusPx, 0, Math.PI * 2);
+      hudCtx.stroke();
+
+      hudCtx.fillStyle = circleGrad;
+      hudCtx.beginPath();
+      hudCtx.arc(cx, cy, radiusPx, 0, Math.PI * 2);
+      hudCtx.fill();
+
+      hudCtx.save();
+      hudCtx.shadowColor = "rgba(0,180,255,0.9)";
+      hudCtx.shadowBlur = 18;
+      hudCtx.fillStyle = "#00b4ff";
+      hudCtx.beginPath();
+      hudCtx.arc(cx, cy, 10, 0, Math.PI * 2);
+      hudCtx.fill();
+      hudCtx.restore();
+
+      hudCtx.fillStyle = "#9fd5ff";
+      hudCtx.font = "12px 'Segoe UI'";
+      hudCtx.textAlign = "center";
+      hudCtx.fillText("YOUR CAR", cx, cy - 16);
+
+      const neighbors = data.neighbors || [];
+      if (!neighbors.length) return;
+      let n = neighbors[0];
+      let minD = n.dist;
+      for (let i = 1; i < neighbors.length; i++) {
+        if (neighbors[i].dist < minD) {
+          minD = neighbors[i].dist;
+          n = neighbors[i];
+        }
+      }
+
+      const maxVisualDist = 100000; // 100 km
+      const d = Math.min(n.dist, maxVisualDist);
+      const k = (d / maxVisualDist) * (radiusPx * 0.95);
+
+      const bearingRad = 0; // can be enhanced later
+      const nx = cx + k * Math.sin(bearingRad);
+      const ny = cy - k * Math.cos(bearingRad);
+
+      hudCtx.save();
+      hudCtx.shadowColor = "rgba(255,165,0,0.9)";
+      hudCtx.shadowBlur  = 18;
+      hudCtx.fillStyle   = "#ffa500";
+      hudCtx.beginPath();
+      hudCtx.arc(nx, ny, 9, 0, Math.PI * 2);
+      hudCtx.fill();
+      hudCtx.restore();
+
+      hudCtx.fillStyle = "#ffd9a0";
+      hudCtx.textAlign = "center";
+      hudCtx.fillText("NEIGHBOR CAR", nx, ny - 14);
+
+      const inRisk     = data.alert === 1 && data.alert_id === n.id;
+      const isCritical = data.critical === 1 && n.dist < 1.0;
+
+      const vecGrad = hudCtx.createLinearGradient(cx, cy, nx, ny);
+      vecGrad.addColorStop(0, "rgba(255,0,0,0.1)");
+      vecGrad.addColorStop(1, "rgba(255,0,0,1)");
+
+      hudCtx.save();
+      hudCtx.strokeStyle = vecGrad;
+      hudCtx.lineWidth   = isCritical ? 4 : 3;
+      hudCtx.shadowColor = isCritical ? "rgba(255,255,0,0.9)" : "rgba(255,0,0,0.9)";
+      hudCtx.shadowBlur  = isCritical ? 25 : 18;
+      hudCtx.beginPath();
+      hudCtx.moveTo(cx, cy);
+      hudCtx.lineTo(nx, ny);
+      hudCtx.stroke();
+      hudCtx.restore();
+
+      const angle = Math.atan2(ny - cy, nx - cx);
+      const arrowLen = 14;
+      const ax1 = nx - arrowLen * Math.cos(angle - 0.35);
+      const ay1 = ny - arrowLen * Math.sin(angle - 0.35);
+      const ax2 = nx - arrowLen * Math.cos(angle + 0.35);
+      const ay2 = ny - arrowLen * Math.sin(angle + 0.35);
+      hudCtx.fillStyle = "#ff5555";
+      hudCtx.beginPath();
+      hudCtx.moveTo(nx, ny);
+      hudCtx.lineTo(ax1, ay1);
+      hudCtx.lineTo(ax2, ay2);
+      hudCtx.closePath();
+      hudCtx.fill();
+
+      hudCtx.fillStyle = "#8fe6ff";
+      hudCtx.font = "11px 'Segoe UI'";
+      hudCtx.textAlign = "left";
+      const baseY = 22;
+      hudCtx.fillText(`V2V Collision HUD`, 12, baseY);
+      hudCtx.fillText(`Distance: ${n.dist.toFixed(1)} m`, 12, baseY + 14);
+      hudCtx.fillText(`Your speed: ${data.spd.toFixed(1)} km/h`, 12, baseY + 28);
+      hudCtx.fillText(`Neighbor speed: ${n.spd.toFixed(1)} km/h`, 12, baseY + 42);
+
+      if (inRisk) {
+        hudCtx.fillStyle = "#ffb3b3";
+        hudCtx.fillText(
+          `DCPA ≈ ${data.alert_dcpa.toFixed(2)} m in ${data.alert_ttc.toFixed(2)} s`,
+          12,
+          baseY + 56
+        );
+      }
+
+      if (isCritical) {
+        hudCtx.fillStyle = "#ffe97a";
+        hudCtx.fillText("CRITICAL: < 1 m!", 12, baseY + 70);
+      }
+    }
+
+    resizeHud();
+  </script>
+</body>
+</html>

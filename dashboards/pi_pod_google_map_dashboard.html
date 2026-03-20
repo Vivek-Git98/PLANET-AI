@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pi Pod - Safe Driving Assistant</title>
+    
+    <!-- Google Maps API -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDm-o6TocygX--VGuLhdZu470cLQjNW-mI&callback=initMap" async defer></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .header {
+            background: rgba(2, 6, 23, 0.95);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon i {
+            font-size: 20px;
+            color: white;
+        }
+
+        .logo-text h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #60a5fa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ef4444;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.connected {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: linear-gradient(180deg, #020617 0%, #0b1120 100%);
+            border-right: 1px solid #334155;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .connection-panel {
+            background: rgba(30, 41, 59, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #60a5fa;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 12px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: #475569;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #64748b;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .system-info {
+            background: rgba(30, 41, 59, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.3);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .info-value {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .online {
+            color: #10b981;
+        }
+
+        .offline {
+            color: #ef4444;
+        }
+
+        .map-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #map {
+            flex: 1;
+            width: 100%;
+            min-height: 400px;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .map-btn {
+            background: rgba(2, 6, 23, 0.9);
+            border: 1px solid #475569;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .map-btn:hover {
+            background: #3b82f6;
+            transform: translateY(-2px);
+        }
+
+        .dashboard {
+            background: linear-gradient(180deg, rgba(2, 6, 23, 0.9) 0%, #020617 100%);
+            padding: 20px;
+            border-top: 1px solid #334155;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .dashboard-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+            transition: all 0.3s;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border-color: #3b82f6;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-icon {
+            font-size: 22px;
+            color: #3b82f6;
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 5px;
+        }
+
+        .card-subtext {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .warning {
+            color: #f59e0b;
+        }
+
+        .danger {
+            color: #ef4444;
+        }
+
+        .success {
+            color: #10b981;
+        }
+
+        .alert-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        .alert {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
+            color: white;
+            padding: 15px 20px;
+            border-radius: 12px;
+            border-left: 5px solid #ef4444;
+            box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4);
+            margin-bottom: 10px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-warning {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.95), rgba(217, 119, 6, 0.95));
+            border-left-color: #f59e0b;
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+
+        .alert-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .alert-icon {
+            font-size: 20px;
+        }
+
+        .alert-title {
+            font-weight: 600;
+        }
+
+        .alert-message {
+            font-size: 14px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #334155;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-car"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>AI Pi Pod</h1>
+                    <p>Safe Driving Assistant</p>
+                </div>
+            </div>
+            <div class="connection-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span id="statusText">Ready to Connect</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="connection-panel">
+                    <h3 class="panel-title">
+                        <i class="fas fa-wifi"></i>
+                        ESP32 Connection
+                    </h3>
+                    
+                    <div class="input-group">
+                        <label for="espIp">ESP32 IP Address</label>
+                        <input type="text" id="espIp" value="192.168.43.1" placeholder="e.g., 192.168.43.1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="espPort">Port Number</label>
+                        <input type="text" id="espPort" value="80" placeholder="Default: 80">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="updateInterval">Update Interval (ms)</label>
+                        <input type="number" id="updateInterval" value="1000" min="500" max="5000" step="100">
+                    </div>
+                    
+                    <button class="btn btn-primary" id="connectBtn">
+                        <i class="fas fa-link"></i>
+                        Connect to ESP32
+                    </button>
+                    
+                    <button class="btn btn-secondary" id="disconnectBtn" disabled>
+                        <i class="fas fa-unlink"></i>
+                        Disconnect
+                    </button>
+                </div>
+                
+                <div class="system-info">
+                    <h3 class="panel-title">
+                        <i class="fas fa-info-circle"></i>
+                        System Information
+                    </h3>
+                    
+                    <div class="info-item">
+                        <span class="info-label">Status:</span>
+                        <span class="info-value offline" id="sysStatus">OFFLINE</span>
+                    </div>
+                    
+                    <div class="info-item">
+                        <span class="info-label">GPS Status:</span>
+                        <span class="info-value offline" id="gpsStatus">NO FIX</span>
+                    </div>
+                    
+                    <div class="info-item">
+                        <span class="info-label">Satellites:</span>
+                        <span class="info-value" id="satCount">0</span>
+                    </div>
+                    
+                    <div class="info-item">
+                        <span class="info-label">Hazards Detected:</span>
+                        <span class="info-value" id="hazardCount">10</span>
+                    </div>
+                    
+                    <div class="info-item">
+                        <span class="info-label">Last Update:</span>
+                        <span class="info-value" id="lastUpdate">Never</span>
+                    </div>
+                    
+                    <div class="info-item">
+                        <span class="info-label">Connection:</span>
+                        <span class="info-value" id="connectionLatency">- ms</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="map-area">
+                <div id="map"></div>
+                
+                <div class="map-controls">
+                    <button class="map-btn" id="zoomInBtn" title="Zoom In">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button class="map-btn" id="zoomOutBtn" title="Zoom Out">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <button class="map-btn" id="centerBtn" title="Center on Vehicle">
+                        <i class="fas fa-crosshairs"></i>
+                    </button>
+                </div>
+                
+                <div class="dashboard">
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <span class="card-title">Vehicle Location</span>
+                            <div class="card-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="vehicleCoords">Waiting for GPS...</div>
+                        <div class="card-subtext">Live GPS Position</div>
+                    </div>
+                    
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <span class="card-title">Current Speed</span>
+                            <div class="card-icon">
+                                <i class="fas fa-tachometer-alt"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="speedValue">0 km/h</div>
+                        <div class="card-subtext">GPS Speed</div>
+                    </div>
+                    
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <span class="card-title">Nearest Hazard</span>
+                            <div class="card-icon warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                        </div>
+                        <div class="card-value warning" id="hazardType">None</div>
+                        <div class="card-subtext" id="hazardDistance">Clear road ahead</div>
+                    </div>
+                    
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <span class="card-title">GPS Accuracy</span>
+                            <div class="card-icon">
+                                <i class="fas fa-satellite"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="accuracyValue">-</div>
+                        <div class="card-subtext" id="altitudeValue">Altitude: -</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="alert-container" id="alertContainer"></div>
+
+    <script>
+        const HAZARDS = [
+            {id: 1, lat: 25.2632134, lng: 82.9865719, type: "speed_breaker", name: "Speed Breaker 1"},
+            {id: 2, lat: 25.2631649, lng: 82.9862980, type: "speed_breaker", name: "Speed Breaker 2"},
+            {id: 3, lat: 25.2631204, lng: 82.9849100, type: "speed_breaker", name: "Speed Breaker 3"},
+            {id: 4, lat: 25.2630789, lng: 82.9841734, type: "speed_breaker", name: "Speed Breaker 4"},
+            {id: 5, lat: 25.2629863, lng: 82.9823833, type: "speed_breaker", name: "Speed Breaker 5"},
+            {id: 6, lat: 25.2633114, lng: 82.9897614, type: "speed_breaker", name: "Speed Breaker 6"},
+            {id: 7, lat: 25.2633057, lng: 82.9895096, type: "speed_breaker", name: "Speed Breaker 7"},
+            {id: 8, lat: 25.263357162475586, lng: 82.99024963378906, type: "pothole", name: "Pothole 1"},
+            {id: 9, lat: 25.2630367, lng: 82.9842987, type: "pothole", name: "Pothole 2"},
+            {id: 10, lat: 25.262922286987305, lng: 82.98224639892578, type: "pothole", name: "Pothole 3"}
+        ];
+
+        const CONFIG = {
+            ALERT_RADIUS: 5,
+            WARNING_RADIUS: 15,
+            UPDATE_INTERVAL: 1000,
+            VOICE_LANG: "hi-IN"
+        };
+
+        // After a hazard has been alerted, we won't alert it again until
+        // the device moves farther than this distance (meters). This prevents
+        // repeated alerts caused by small GPS fluctuations.
+        CONFIG.ALERT_RESET_DISTANCE = 30;
+
+        let map, vehicleMarker, hazardMarkers = [];
+        // Track hazard ids we've already alerted for (to avoid repeats)
+        let alertedHazardIds = new Set();
+        let esp32Connected = false;
+        let dataPollInterval = null;
+        let lastAlert = "";
+        let speechEnabled = true;
+        let esp32Url = "";
+        let focusCircle = null;
+        let overlayPolygon = null;
+
+        function initMap() {
+            console.log("Initializing map...");
+            
+            const defaultLocation = { lat: 25.2632, lng: 82.9859 };
+            
+            map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 17,
+                center: defaultLocation,
+                mapTypeId: 'roadmap',
+                styles: [
+                    {featureType: "all", elementType: "labels.text.fill", stylers: [{color: "#f8fafc"}]},
+                    {featureType: "all", elementType: "labels.text.stroke", stylers: [{color: "#0f172a"}]},
+                    {featureType: "road", elementType: "geometry.fill", stylers: [{color: "#1e293b"}]}
+                ]
+            });
+
+            HAZARDS.forEach(hazard => {
+                const marker = new google.maps.Marker({
+                    position: { lat: hazard.lat, lng: hazard.lng },
+                    map: map,
+                    icon: {
+                        url: hazard.type === "speed_breaker" 
+                            ? "http://maps.google.com/mapfiles/ms/icons/yellow-dot.png"
+                            : "http://maps.google.com/mapfiles/ms/icons/red-dot.png",
+                        scaledSize: new google.maps.Size(32, 32)
+                    },
+                    title: `${hazard.name} (${hazard.type.replace('_', ' ')})`
+                });
+                hazardMarkers.push(marker);
+            });
+
+            // Custom arrow icon for vehicle
+            const arrowIcon = {
+                path: 'M 0,-40 L -15,20 L 0,10 L 15,20 Z',
+                fillColor: '#3B82F6',
+                fillOpacity: 1,
+                strokeColor: '#FFFFFF',
+                strokeWeight: 2,
+                scale: 1,
+                rotation: 0,
+                anchor: new google.maps.Point(0, 0)
+            };
+            
+            vehicleMarker = new google.maps.Marker({
+                position: defaultLocation,
+                map: map,
+                icon: arrowIcon,
+                title: "AI Pi Pod Vehicle"
+            });
+
+            const infoWindow = new google.maps.InfoWindow({
+                content: '<div style="padding: 10px; color: #000;"><strong>AI Pi Pod</strong><br>Safe Driving Assistant</div>'
+            });
+            
+            vehicleMarker.addListener('click', () => {
+                infoWindow.open(map, vehicleMarker);
+            });
+
+            console.log("Map initialized");
+            setTimeout(() => {
+                speak("नमस्ते और हेलो, मैं पाई पॉड हूं, मैं आपकी सेल्फ ड्राइविंग असिस्टेंट हूं, आपकी यात्रा शुभ हो");
+                showAlert("Welcome", "AI Pi Pod is ready. Enter ESP32 IP and connect.", "warning");
+            }, 1000);
+        }
+
+        function speak(text) {
+            if (!speechEnabled) return;
+            try {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = CONFIG.VOICE_LANG;
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.error("Speech error:", e);
+            }
+        }
+
+        function createFocusCircle(position) {
+            // Remove existing circles if any
+            if (focusCircle) focusCircle.setMap(null);
+            if (overlayPolygon) overlayPolygon.setMap(null);
+            
+            // Create 20m focus circle
+            focusCircle = new google.maps.Circle({
+                strokeColor: '#3B82F6',
+                strokeOpacity: 0.8,
+                strokeWeight: 2,
+                fillColor: 'transparent',
+                fillOpacity: 0,
+                map: map,
+                center: position,
+                radius: 20
+            });
+            
+            // Create blur overlay (outer area)
+            const bounds = map.getBounds();
+            if (bounds) {
+                const ne = bounds.getNorthEast();
+                const sw = bounds.getSouthWest();
+                
+                // Create outer rectangle with hole for circle
+                const outerCoords = [
+                    {lat: ne.lat(), lng: ne.lng()},
+                    {lat: ne.lat(), lng: sw.lng()},
+                    {lat: sw.lat(), lng: sw.lng()},
+                    {lat: sw.lat(), lng: ne.lng()},
+                    {lat: ne.lat(), lng: ne.lng()}
+                ];
+                
+                // Create inner circle coordinates (approximation)
+                const innerCoords = [];
+                const numPoints = 64;
+                for (let i = 0; i < numPoints; i++) {
+                    const angle = (i * 360 / numPoints) * Math.PI / 180;
+                    const dx = 20 * Math.cos(angle) / 111320;
+                    const dy = 20 * Math.sin(angle) / (111320 * Math.cos(position.lat * Math.PI / 180));
+                    innerCoords.push({
+                        lat: position.lat + dy,
+                        lng: position.lng + dx
+                    });
+                }
+                innerCoords.push(innerCoords[0]); // Close the circle
+                
+                overlayPolygon = new google.maps.Polygon({
+                    paths: [outerCoords, innerCoords],
+                    strokeColor: 'transparent',
+                    strokeOpacity: 0,
+                    fillColor: '#0f172a',
+                    fillOpacity: 0.7,
+                    map: map
+                });
+            }
+        }
+
+        function showAlert(title, message, type = "danger") {
+            const alertContainer = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert ${type === 'warning' ? 'alert-warning' : ''}`;
+            alert.innerHTML = `
+                <div class="alert-header">
+                    <i class="fas fa-${type === 'danger' ? 'exclamation-circle' : 'exclamation-triangle'} alert-icon"></i>
+                    <span class="alert-title">${title}</span>
+                </div>
+                <div class="alert-message">${message}</div>
+            `;
+            
+            alertContainer.appendChild(alert);
+            setTimeout(() => alert.classList.add('show'), 10);
+            setTimeout(() => {
+                alert.classList.remove('show');
+                setTimeout(() => alert.remove(), 300);
+            }, 5000);
+        }
+
+        async function connectToESP32() {
+            const ip = document.getElementById('espIp').value.trim();
+            const port = document.getElementById('espPort').value.trim() || "80";
+            
+            if (!ip) {
+                showAlert("Connection Error", "Please enter ESP32 IP address", "warning");
+                return;
+            }
+            
+            esp32Url = `http://${ip}:${port}`;
+            updateConnectionStatus("Connecting...", false);
+            
+            try {
+                const response = await fetch(`${esp32Url}/data`, {
+                    method: 'GET',
+                    signal: AbortSignal.timeout(5000)
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateConnectionStatus("Connected", true);
+                    speak("ईएसपी 32 से कनेक्ट हो गया");
+                    showAlert("Connected", `Successfully connected to ESP32 at ${ip}`, "warning");
+                    startDataPolling();
+                    
+                    document.getElementById('connectBtn').disabled = true;
+                    document.getElementById('disconnectBtn').disabled = false;
+                } else {
+                    throw new Error("Connection failed");
+                }
+            } catch (error) {
+                console.error("Connection error:", error);
+                showAlert("Connection Failed", `Cannot connect to ESP32 at ${ip}:${port}. Make sure ESP32 is connected to your phone's hotspot.`, "danger");
+                updateConnectionStatus("Connection Failed", false);
+                speak("ईएसपी 32 कनेक्शन विफल");
+            }
+        }
+
+        function disconnectESP32() {
+            if (dataPollInterval) {
+                clearInterval(dataPollInterval);
+                dataPollInterval = null;
+            }
+            
+            updateConnectionStatus("Disconnected", false);
+            speak("ईएसपी 32 डिस्कनेक्ट हो गया");
+            showAlert("Disconnected", "ESP32 connection terminated", "warning");
+            
+            document.getElementById('connectBtn').disabled = false;
+            document.getElementById('disconnectBtn').disabled = true;
+        }
+
+        function updateConnectionStatus(message, connected) {
+            esp32Connected = connected;
+            
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const sysStatus = document.getElementById('sysStatus');
+            
+            statusText.textContent = message;
+            
+            if (connected) {
+                statusIndicator.classList.add('connected');
+                sysStatus.textContent = "ONLINE";
+                sysStatus.className = "info-value online";
+            } else {
+                statusIndicator.classList.remove('connected');
+                sysStatus.textContent = "OFFLINE";
+                sysStatus.className = "info-value offline";
+            }
+        }
+
+        async function fetchESP32Data() {
+            try {
+                const startTime = Date.now();
+                const response = await fetch(`${esp32Url}/data`, {
+                    signal: AbortSignal.timeout(3000)
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                const data = await response.json();
+                const latency = Date.now() - startTime;
+                
+                document.getElementById('connectionLatency').textContent = `${latency} ms`;
+                
+                return data;
+            } catch (error) {
+                console.error("Error fetching ESP32 data:", error);
+                throw error;
+            }
+        }
+
+        function startDataPolling() {
+            if (dataPollInterval) clearInterval(dataPollInterval);
+            
+            const interval = parseInt(document.getElementById('updateInterval').value) || CONFIG.UPDATE_INTERVAL;
+            
+            dataPollInterval = setInterval(async () => {
+                try {
+                    const data = await fetchESP32Data();
+                    updateVehicleData(data);
+                } catch (error) {
+                    console.error("Polling error:", error);
+                    if (esp32Connected) {
+                        updateConnectionStatus("Connection Lost", false);
+                        disconnectESP32();
+                    }
+                }
+            }, interval);
+        }
+
+        function updateVehicleData(data) {
+            if (!data) return;
+            
+            const lat = parseFloat(data.latitude || data.lat || 0);
+            const lng = parseFloat(data.longitude || data.lng || 0);
+            const speed = parseFloat(data.speed || 0);
+            const satellites = parseInt(data.satellites || 0);
+            const accuracy = parseFloat(data.accuracy || 0);
+            const altitude = parseFloat(data.altitude || 0);
+            const heading = parseFloat(data.heading || data.course || 0);
+            const gpsValid = data.gps_valid || false;
+            
+            document.getElementById('gpsStatus').textContent = gpsValid ? "FIX" : "NO FIX";
+            document.getElementById('gpsStatus').className = `info-value ${gpsValid ? 'online' : 'offline'}`;
+            document.getElementById('satCount').textContent = satellites;
+            
+            if (gpsValid && lat !== 0 && lng !== 0) {
+                const position = { lat, lng };
+                vehicleMarker.setPosition(position);
+                
+                // Update arrow rotation based on heading
+                if (heading > 0) {
+                    const icon = vehicleMarker.getIcon();
+                    icon.rotation = heading;
+                    vehicleMarker.setIcon(icon);
+                }
+                
+                map.panTo(position);
+                
+                // Create focus circle around vehicle
+                createFocusCircle(position);
+                
+                document.getElementById('vehicleCoords').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                document.getElementById('speedValue').textContent = `${speed.toFixed(1)} km/h`;
+                document.getElementById('accuracyValue').textContent = `±${accuracy.toFixed(1)}m`;
+                document.getElementById('altitudeValue').textContent = `Altitude: ${altitude.toFixed(1)}m`;
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+                
+                checkHazards(lat, lng, speed);
+            } else {
+                document.getElementById('vehicleCoords').textContent = "Waiting for GPS fix...";
+            }
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+        }
+
+        function checkHazards(lat, lng, speed) {
+            let nearestHazard = null;
+            let minDistance = Infinity;
+
+            // Find nearest hazard and also cleanup alerted set for hazards far away
+            HAZARDS.forEach(hazard => {
+                const distance = calculateDistance(lat, lng, hazard.lat, hazard.lng);
+
+                // If this hazard was previously alerted but now we're far enough, allow re-alert in future
+                if (alertedHazardIds.has(hazard.id) && distance > CONFIG.ALERT_RESET_DISTANCE) {
+                    alertedHazardIds.delete(hazard.id);
+                }
+
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestHazard = hazard;
+                }
+            });
+
+            if (nearestHazard && minDistance < 100) {
+                const hazardType = nearestHazard.type === "speed_breaker" ? "Speed Breaker" : "Pothole";
+                document.getElementById('hazardType').textContent = hazardType;
+                document.getElementById('hazardDistance').textContent = `${Math.round(minDistance)}m ahead`;
+
+                const hazardElement = document.getElementById('hazardType');
+
+                // If this hazard has already produced an alert, we update UI but do not re-alert
+                const alreadyAlerted = alertedHazardIds.has(nearestHazard.id);
+
+                if (minDistance <= CONFIG.ALERT_RADIUS) {
+                    hazardElement.className = "card-value danger";
+
+                    if (!alreadyAlerted) {
+                        const alertMessage = `Warning! ${hazardType} ahead in ${Math.round(minDistance)} meters`;
+                        const voiceMessage = `सावधान! आगे ${Math.round(minDistance)} मीटर में ${hazardType === 'Speed Breaker' ? 'स्पीड ब्रेकर' : 'गड्ढा'} है`;
+                        speak(voiceMessage);
+                        showAlert("Hazard Alert!", alertMessage, "danger");
+                        lastAlert = alertMessage;
+                        alertedHazardIds.add(nearestHazard.id);
+                    }
+
+                } else if (minDistance <= CONFIG.WARNING_RADIUS) {
+                    hazardElement.className = "card-value warning";
+
+                    if (!alreadyAlerted) {
+                        const warningMessage = `${hazardType} approaching in ${Math.round(minDistance)}m`;
+                        speak(`आगे ${Math.round(minDistance)} मीटर में ${hazardType === 'Speed Breaker' ? 'स्पीड ब्रेकर' : 'गड्ढा'} है`);
+                        lastAlert = warningMessage;
+                        alertedHazardIds.add(nearestHazard.id);
+                    }
+
+                } else {
+                    hazardElement.className = "card-value warning";
+                }
+            } else {
+                document.getElementById('hazardType').textContent = "None";
+                document.getElementById('hazardDistance').textContent = "Clear road ahead";
+                document.getElementById('hazardType').className = "card-value success";
+                lastAlert = "";
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('connectBtn').addEventListener('click', connectToESP32);
+            document.getElementById('disconnectBtn').addEventListener('click', disconnectESP32);
+            
+            document.getElementById('zoomInBtn').addEventListener('click', () => {
+                if (map) map.setZoom(map.getZoom() + 1);
+            });
+            
+            document.getElementById('zoomOutBtn').addEventListener('click', () => {
+                if (map) map.setZoom(map.getZoom() - 1);
+            });
+            
+            document.getElementById('centerBtn').addEventListener('click', () => {
+                if (map && vehicleMarker) {
+                    map.panTo(vehicleMarker.getPosition());
+                    map.setZoom(17);
+                }
+            });
+        }
+
+        function init() {
+            console.log("AI Pi Pod Initializing...");
+            document.getElementById('hazardCount').textContent = HAZARDS.length;
+            setupEventListeners();
+            console.log("AI Pi Pod Ready!");
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+        
+        window.gm_authFailure = function() {
+            showAlert("Google Maps Error", "Failed to load Google Maps. Check your API key.", "danger");
+        };
+    </script>
+</body>
+</html>

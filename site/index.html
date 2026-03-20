@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PLANET-AI — Predictive Road Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #050a0f;
+  --surface: #0b141d;
+  --border: #1a2d3d;
+  --accent: #00e5ff;
+  --accent2: #ff6b35;
+  --accent3: #39ff14;
+  --text: #c8dde8;
+  --muted: #4a6070;
+  --white: #f0faff;
+  --danger: #ff3860;
+  --warn: #ffbe00;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ── GRID BACKGROUND ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── SCAN LINE ── */
+body::after {
+  content: '';
+  position: fixed;
+  top: -100%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: scan 6s linear infinite;
+  opacity: 0.4;
+  z-index: 1;
+  pointer-events: none;
+}
+@keyframes scan { to { top: 110%; } }
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.2rem 3rem;
+  background: rgba(5,10,15,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-decoration: none;
+}
+.nav-logo span { color: var(--white); }
+
+.nav-links {
+  display: flex;
+  gap: 2.5rem;
+  list-style: none;
+}
+.nav-links a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--accent); }
+
+.nav-badge {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  background: rgba(0,229,255,0.1);
+  border: 1px solid rgba(0,229,255,0.3);
+  color: var(--accent);
+  padding: 0.3rem 0.8rem;
+  border-radius: 2px;
+  letter-spacing: 0.1em;
+}
+
+/* ── HERO ── */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8rem 3rem 4rem;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.hero-bg-circle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.hero-bg-circle:nth-child(1) {
+  width: 700px; height: 700px;
+  top: -200px; right: -150px;
+  background: radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 70%);
+  animation: pulse 8s ease-in-out infinite;
+}
+.hero-bg-circle:nth-child(2) {
+  width: 500px; height: 500px;
+  bottom: -100px; left: -100px;
+  background: radial-gradient(circle, rgba(255,107,53,0.06) 0%, transparent 70%);
+  animation: pulse 10s ease-in-out infinite reverse;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.7; }
+}
+
+.hero-content {
+  max-width: 900px;
+  text-align: center;
+  position: relative;
+}
+
+.hero-eyebrow {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp 0.8s ease 0.2s forwards;
+}
+
+.hero-title {
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp 0.8s ease 0.4s forwards;
+}
+.hero-title .accent { color: var(--accent); }
+.hero-title .accent2 { color: var(--accent2); }
+
+.hero-sub {
+  font-size: 1.15rem;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 600px;
+  margin: 0 auto 3rem;
+  opacity: 0;
+  animation: fadeUp 0.8s ease 0.6s forwards;
+}
+
+.hero-ctas {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp 0.8s ease 0.8s forwards;
+}
+
+.btn {
+  padding: 0.9rem 2rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: 2px;
+  transition: all 0.2s;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  border: 2px solid var(--accent);
+}
+.btn-primary:hover {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: 0 0 20px rgba(0,229,255,0.3);
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  margin-top: 5rem;
+  border: 1px solid var(--border);
+  opacity: 0;
+  animation: fadeUp 0.8s ease 1s forwards;
+}
+.stat-item {
+  padding: 1.5rem;
+  background: var(--surface);
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+.stat-item:last-child { border-right: none; }
+.stat-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent);
+  display: block;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-top: 0.4rem;
+  display: block;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── SECTION COMMON ── */
+section {
+  position: relative;
+  z-index: 2;
+  padding: 6rem 3rem;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+
+.section-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.section-tag::before {
+  content: '';
+  display: block;
+  width: 30px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.section-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  color: var(--white);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+}
+
+/* ── HOW IT WORKS ── */
+.architecture {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.arch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  margin-top: 3rem;
+  border: 1px solid var(--border);
+}
+
+.arch-step {
+  padding: 2.5rem;
+  border-right: 1px solid var(--border);
+  position: relative;
+  transition: background 0.3s;
+}
+.arch-step:last-child { border-right: none; }
+.arch-step:hover { background: rgba(0,229,255,0.03); }
+
+.arch-step::after {
+  content: '→';
+  position: absolute;
+  right: -14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent);
+  font-size: 1.2rem;
+  z-index: 1;
+  background: var(--surface);
+  padding: 0 2px;
+}
+.arch-step:last-child::after { display: none; }
+
+.step-num {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  margin-bottom: 1rem;
+}
+.step-icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+.step-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 0.8rem;
+}
+.step-desc {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.step-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+.tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.62rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  letter-spacing: 0.05em;
+  border-radius: 2px;
+}
+
+/* ── HAZARD TYPES ── */
+.hazards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  margin-top: 3rem;
+  background: var(--border);
+}
+.hazard-card {
+  background: var(--bg);
+  padding: 2.5rem;
+  transition: background 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.hazard-card:hover { background: var(--surface); }
+.hazard-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+}
+.hazard-card.pothole::before { background: var(--danger); }
+.hazard-card.speed::before { background: var(--warn); }
+.hazard-card.rough::before { background: var(--accent2); }
+.hazard-card.normal::before { background: var(--accent3); }
+
+.hazard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+.hazard-name {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--white);
+}
+.hazard-accuracy {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.pothole .hazard-accuracy { color: var(--danger); }
+.speed .hazard-accuracy { color: var(--warn); }
+.rough .hazard-accuracy { color: var(--accent2); }
+.normal .hazard-accuracy { color: var(--accent3); }
+
+.hazard-desc {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+.hazard-signal {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.hazard-signal span { color: var(--text); }
+
+/* ── TECH STACK ── */
+.tech-section { background: var(--bg); }
+
+.tech-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-top: 3rem;
+}
+.tech-card {
+  border: 1px solid var(--border);
+  padding: 2rem;
+  background: var(--surface);
+  transition: border-color 0.3s, transform 0.3s;
+}
+.tech-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-4px);
+}
+.tech-card-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+.tech-icon {
+  width: 42px; height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,229,255,0.08);
+  border: 1px solid rgba(0,229,255,0.2);
+  font-size: 1.2rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.tech-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--white);
+}
+.tech-card-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+.tech-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tech-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.tech-item::before {
+  content: '▸';
+  color: var(--accent);
+  font-size: 0.65rem;
+}
+
+/* ── DASHBOARDS ── */
+.dashboards-section {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.dashboards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem;
+  margin-top: 3rem;
+}
+.dash-card {
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+.dash-card:hover { border-color: var(--accent); }
+
+.dash-preview {
+  aspect-ratio: 16/9;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Fake map preview for Hazard Dashboard */
+.preview-map {
+  width: 100%;
+  height: 100%;
+  background: #080f15;
+  position: relative;
+}
+.map-grid-line {
+  position: absolute;
+  background: rgba(0,229,255,0.06);
+}
+.map-grid-line.h { width: 100%; height: 1px; }
+.map-grid-line.v { width: 1px; height: 100%; }
+.map-pin {
+  position: absolute;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+.map-vehicle {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--accent);
+}
+.map-label {
+  position: absolute;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+
+/* Fake V2V preview */
+.preview-v2v {
+  width: 100%;
+  height: 100%;
+  background: #060d12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.v2v-circle {
+  border-radius: 50%;
+  border: 1px solid rgba(0,229,255,0.15);
+  position: absolute;
+  animation: expand 3s ease-out infinite;
+}
+@keyframes expand {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+.v2v-car {
+  position: absolute;
+  width: 12px; height: 6px;
+  border-radius: 2px;
+}
+.v2v-line {
+  position: absolute;
+  background: rgba(0,229,255,0.3);
+  height: 1px;
+  transform-origin: left center;
+}
+.alert-badge {
+  position: absolute;
+  top: 12px; right: 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.05em;
+  padding: 0.3rem 0.6rem;
+  border-radius: 2px;
+}
+.alert-safe { background: rgba(57,255,20,0.15); color: var(--accent3); border: 1px solid rgba(57,255,20,0.3); }
+.alert-warn { background: rgba(255,190,0,0.15); color: var(--warn); border: 1px solid rgba(255,190,0,0.3); }
+
+.dash-info {
+  padding: 1.5rem 2rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.dash-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 0.4rem;
+}
+.dash-desc {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 1rem;
+}
+.dash-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.2rem;
+}
+.feature-pill {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  background: rgba(0,229,255,0.06);
+  border: 1px solid rgba(0,229,255,0.15);
+  color: var(--accent);
+  border-radius: 2px;
+  letter-spacing: 0.05em;
+}
+
+/* ── PERFORMANCE TABLE ── */
+.perf-section { background: var(--bg); }
+.perf-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 3rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.82rem;
+}
+.perf-table thead th {
+  text-align: left;
+  padding: 1rem 1.5rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.perf-table tbody td {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid rgba(26,45,61,0.5);
+  color: var(--text);
+}
+.perf-table tbody tr:hover td { background: rgba(0,229,255,0.02); }
+.perf-table .val { color: var(--accent); font-weight: 700; }
+.perf-bar-wrap { width: 160px; background: var(--border); height: 6px; border-radius: 3px; overflow: hidden; }
+.perf-bar { height: 100%; background: var(--accent); border-radius: 3px; transition: width 1s ease; }
+
+/* ── ROADMAP ── */
+.roadmap-section {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin-top: 3rem;
+  border: 1px solid var(--border);
+}
+.roadmap-card {
+  padding: 2rem;
+  border-right: 1px solid var(--border);
+  position: relative;
+}
+.roadmap-card:last-child { border-right: none; }
+.roadmap-version {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+  margin-bottom: 0.5rem;
+}
+.roadmap-label {
+  font-size: 0.75rem;
+  font-family: 'Space Mono', monospace;
+  color: var(--muted);
+  margin-bottom: 1.2rem;
+}
+.roadmap-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.roadmap-item {
+  font-size: 0.82rem;
+  color: var(--muted);
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+.roadmap-item .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+.roadmap-card.done .dot { background: var(--accent3); }
+.roadmap-card.active .dot { background: var(--accent); }
+.roadmap-card.soon .dot { background: var(--warn); }
+.roadmap-card.future .dot { background: var(--muted); }
+.roadmap-card.done { background: rgba(57,255,20,0.02); }
+.roadmap-card.active { background: rgba(0,229,255,0.03); }
+
+/* ── FOOTER ── */
+footer {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid var(--border);
+  padding: 3rem;
+  background: var(--bg);
+}
+.footer-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.footer-logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+.footer-logo span { color: var(--white); }
+.footer-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+.footer-links a {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--accent); }
+.footer-copy {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.footer-hackathon {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: rgba(0,229,255,0.5);
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(0,229,255,0.15);
+  padding: 0.4rem 0.8rem;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  section { padding: 4rem 1.5rem; }
+  .hero { padding: 7rem 1.5rem 3rem; }
+  .hero-stats { grid-template-columns: repeat(2, 1fr); }
+  .arch-grid { grid-template-columns: 1fr; }
+  .arch-step { border-right: none; border-bottom: 1px solid var(--border); }
+  .arch-step::after { content: '↓'; right: auto; bottom: -14px; top: auto; left: 50%; transform: translateX(-50%); }
+  .hazards-grid { grid-template-columns: 1fr; }
+  .tech-grid { grid-template-columns: 1fr; }
+  .dashboards-grid { grid-template-columns: 1fr; }
+  .roadmap-grid { grid-template-columns: repeat(2, 1fr); }
+  .perf-table { font-size: 0.72rem; }
+  .footer-inner { flex-direction: column; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#"><span>PLANET</span>-AI</a>
+  <ul class="nav-links">
+    <li><a href="#how">Architecture</a></li>
+    <li><a href="#hazards">Hazards</a></li>
+    <li><a href="#dashboards">Dashboards</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+  </ul>
+  <span class="nav-badge">GCP × KFUPM 2025</span>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-circle"></div>
+  <div class="hero-bg-circle"></div>
+  <div class="hero-content">
+    <p class="hero-eyebrow">// Predictive Learning and Networked Edge Technologies</p>
+    <h1 class="hero-title">
+      <span class="accent">PLANET</span>-<span class="accent2">AI</span><br/>Road Intelligence
+    </h1>
+    <p class="hero-sub">
+      Transforming every vehicle into a cooperative sensing agent.
+      Real-time hazard detection, V2V collision avoidance, and living road digital twins — powered by ESP32 edge AI and Google Cloud.
+    </p>
+    <div class="hero-ctas">
+      <a href="dashboards/v2v-collision.html" class="btn btn-primary">▶ Live V2V Dashboard</a>
+      <a href="dashboards/hazard-map.html" class="btn btn-secondary">🗺 Hazard Map</a>
+      <a href="setup.html" class="btn btn-secondary">⚙ Connect Backend</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <span class="stat-value">7–10s</span>
+        <span class="stat-label">Sensor → Alert Latency</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">95%+</span>
+        <span class="stat-label">Hazard Accuracy</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">100K+</span>
+        <span class="stat-label">Events / Day</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">$60</span>
+        <span class="stat-label">Hardware / Vehicle</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="architecture" id="how">
+  <div class="container">
+    <p class="section-tag">System Architecture</p>
+    <h2 class="section-title">From Road Surface<br/>to Real-Time Intelligence</h2>
+    <div class="arch-grid">
+      <div class="arch-step">
+        <p class="step-num">LAYER 01 / EDGE</p>
+        <span class="step-icon">🔌</span>
+        <h3 class="step-title">PI Pod & PI Kit</h3>
+        <p class="step-desc">4× MPU-6050 IMU nodes mounted across the vehicle chassis. GPS geo-tagging, magnetometer heading, and BLE V2V broadcasting — all on ESP32.</p>
+        <div class="step-tags">
+          <span class="tag">ESP32</span>
+          <span class="tag">MPU-6050 ×4</span>
+          <span class="tag">NEO-6M GPS</span>
+          <span class="tag">QMC5883L</span>
+          <span class="tag">BLE 5.0</span>
+        </div>
+      </div>
+      <div class="arch-step">
+        <p class="step-num">LAYER 02 / CLOUD</p>
+        <span class="step-icon">☁️</span>
+        <h3 class="step-title">GCP Inference Pipeline</h3>
+        <p class="step-desc">Cloud Run ingestion validates 21-field JSON every 5s into BigQuery. Cloud Scheduler triggers CNN inference via Vertex AI — hazard + confidence written to hazard_events.</p>
+        <div class="step-tags">
+          <span class="tag">Cloud Run</span>
+          <span class="tag">BigQuery</span>
+          <span class="tag">Vertex AI</span>
+          <span class="tag">Pub/Sub</span>
+          <span class="tag">Eventarc</span>
+        </div>
+      </div>
+      <div class="arch-step">
+        <p class="step-num">LAYER 03 / VISUALIZATION</p>
+        <span class="step-icon">🗺️</span>
+        <h3 class="step-title">Digital Twin Dashboards</h3>
+        <p class="step-desc">Geo-tagged hazard events rendered on Leaflet and Google Maps dashboards. 500ms polling. Severity-coded markers, distance charts, and V2V collision alerts.</p>
+        <div class="step-tags">
+          <span class="tag">Leaflet.js</span>
+          <span class="tag">Google Maps</span>
+          <span class="tag">Chart.js</span>
+          <span class="tag">PI App</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HAZARD TYPES -->
+<section id="hazards">
+  <div class="container">
+    <p class="section-tag">Hazard Detection</p>
+    <h2 class="section-title">Four Road Conditions.<br/>One Unified Classifier.</h2>
+    <div class="hazards-grid">
+      <div class="hazard-card pothole">
+        <div class="hazard-header">
+          <div>
+            <p style="font-size:0.7rem;font-family:'Space Mono',monospace;color:var(--muted);letter-spacing:0.1em;margin-bottom:0.3rem;">CLASS 01</p>
+            <h3 class="hazard-name">🕳️ Pothole</h3>
+          </div>
+          <span class="hazard-accuracy">92%</span>
+        </div>
+        <p class="hazard-desc">Sudden vertical drop followed by high-G impact. Captured across all 4 IMU nodes simultaneously as the wheel falls and recovers.</p>
+        <p class="hazard-signal">SIGNAL: <span>ΔG_total &gt; 1.5g vertical, &lt;200ms duration</span></p>
+      </div>
+      <div class="hazard-card speed">
+        <div class="hazard-header">
+          <div>
+            <p style="font-size:0.7rem;font-family:'Space Mono',monospace;color:var(--muted);letter-spacing:0.1em;margin-bottom:0.3rem;">CLASS 02</p>
+            <h3 class="hazard-name">⛰️ Speed Breaker</h3>
+          </div>
+          <span class="hazard-accuracy">94%</span>
+        </div>
+        <p class="hazard-desc">Periodic up-down oscillation as all four wheels cross a raised structure. Front nodes trigger before rear nodes with predictable delay.</p>
+        <p class="hazard-signal">SIGNAL: <span>ΔG &gt; 1.0g periodic, 1–2s duration</span></p>
+      </div>
+      <div class="hazard-card rough">
+        <div class="hazard-header">
+          <div>
+            <p style="font-size:0.7rem;font-family:'Space Mono',monospace;color:var(--muted);letter-spacing:0.1em;margin-bottom:0.3rem;">CLASS 03</p>
+            <h3 class="hazard-name">🌊 Rough Road</h3>
+          </div>
+          <span class="hazard-accuracy">88%</span>
+        </div>
+        <p class="hazard-desc">Sustained high-frequency micro-vibrations over degraded tarmac. Distinctive spectral signature across multiple nodes over 2–5 seconds.</p>
+        <p class="hazard-signal">SIGNAL: <span>G fluctuations 0.3–0.8g sustained, 10–15Hz</span></p>
+      </div>
+      <div class="hazard-card normal">
+        <div class="hazard-header">
+          <div>
+            <p style="font-size:0.7rem;font-family:'Space Mono',monospace;color:var(--muted);letter-spacing:0.1em;margin-bottom:0.3rem;">CLASS 04</p>
+            <h3 class="hazard-name">✅ Normal Road</h3>
+          </div>
+          <span class="hazard-accuracy">99.5%</span>
+        </div>
+        <p class="hazard-desc">Smooth baseline reading. High specificity ensures no false alarms on good surfaces. Used as fallback when confidence is low.</p>
+        <p class="hazard-signal">SIGNAL: <span>G_total 0.8–1.0g stable, low variance</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section class="tech-section">
+  <div class="container">
+    <p class="section-tag">Technology Stack</p>
+    <h2 class="section-title">Built End-to-End<br/>on Open Standards</h2>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-card-header">
+          <div class="tech-icon">🔩</div>
+          <div>
+            <div class="tech-card-title">Edge Hardware</div>
+            <div class="tech-card-sub">PI POD / PI KIT</div>
+          </div>
+        </div>
+        <div class="tech-items">
+          <div class="tech-item">ESP32-WROOM-32 microcontroller</div>
+          <div class="tech-item">4× MPU-6050 (I2C, 10Hz)</div>
+          <div class="tech-item">NEO-6M GPS (±5m accuracy)</div>
+          <div class="tech-item">QMC5883L Magnetometer</div>
+          <div class="tech-item">BLE 5.0 (200m V2V range)</div>
+          <div class="tech-item">INT8 TFLite on-device inference</div>
+        </div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-card-header">
+          <div class="tech-icon">☁️</div>
+          <div>
+            <div class="tech-card-title">Google Cloud</div>
+            <div class="tech-card-sub">GCP INFRASTRUCTURE</div>
+          </div>
+        </div>
+        <div class="tech-items">
+          <div class="tech-item">Cloud Run (serverless ingestion)</div>
+          <div class="tech-item">BigQuery (100K rows/sec)</div>
+          <div class="tech-item">Vertex AI (CNN inference)</div>
+          <div class="tech-item">Cloud Scheduler (5s trigger)</div>
+          <div class="tech-item">Pub/Sub + Eventarc streaming</div>
+          <div class="tech-item">Cloud Dataflow pipelines</div>
+        </div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-card-header">
+          <div class="tech-icon">🧠</div>
+          <div>
+            <div class="tech-card-title">ML Pipeline</div>
+            <div class="tech-card-sub">DUAL-TIER AI</div>
+          </div>
+        </div>
+        <div class="tech-items">
+          <div class="tech-item">CNN with 16-field IMU input</div>
+          <div class="tech-item">4-class road hazard classifier</div>
+          <div class="tech-item">Confidence-aware outputs</div>
+          <div class="tech-item">INT8 quantized TFLite model</div>
+          <div class="tech-item">scikit-learn preprocessing</div>
+          <div class="tech-item">TensorFlow 2.x training</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARDS -->
+<section class="dashboards-section" id="dashboards">
+  <div class="container">
+    <p class="section-tag">Live Dashboards</p>
+    <h2 class="section-title">See the Road Intelligence<br/>In Real Time</h2>
+    <div class="dashboards-grid">
+
+      <!-- Google Maps Hazard Dashboard Preview -->
+      <div class="dash-card">
+        <div class="dash-preview">
+          <div class="preview-map">
+            <!-- Grid lines -->
+            <div class="map-grid-line h" style="top:20%"></div>
+            <div class="map-grid-line h" style="top:40%"></div>
+            <div class="map-grid-line h" style="top:60%"></div>
+            <div class="map-grid-line h" style="top:80%"></div>
+            <div class="map-grid-line v" style="left:20%"></div>
+            <div class="map-grid-line v" style="left:40%"></div>
+            <div class="map-grid-line v" style="left:60%"></div>
+            <div class="map-grid-line v" style="left:80%"></div>
+            <!-- Hazard pins -->
+            <div class="map-pin" style="background:var(--danger);top:35%;left:45%;box-shadow:0 0 10px var(--danger)"></div>
+            <div class="map-pin" style="background:var(--warn);top:55%;left:30%;box-shadow:0 0 10px var(--warn);animation-delay:0.5s"></div>
+            <div class="map-pin" style="background:var(--accent2);top:25%;left:65%;box-shadow:0 0 10px var(--accent2);animation-delay:1s"></div>
+            <div class="map-pin" style="background:var(--danger);top:65%;left:58%;box-shadow:0 0 10px var(--danger);animation-delay:1.5s"></div>
+            <div class="map-pin" style="background:var(--warn);top:45%;left:72%;box-shadow:0 0 10px var(--warn);animation-delay:0.8s"></div>
+            <!-- Vehicle -->
+            <div class="map-vehicle" style="top:48%;left:48%"></div>
+            <!-- Labels -->
+            <div class="map-label" style="bottom:8px;left:10px">Varanasi, UP · Live Feed</div>
+            <div class="map-label" style="top:8px;right:10px;color:var(--danger)">● 4 Hazards Active</div>
+          </div>
+        </div>
+        <div class="dash-info">
+          <h3 class="dash-title">Hazard Map Dashboard</h3>
+          <p class="dash-desc">Google Maps overlay with real-time geo-tagged hazard markers. Color-coded by severity. Vehicle bearing arrows update every 500ms.</p>
+          <div class="dash-features">
+            <span class="feature-pill">Google Maps</span>
+            <span class="feature-pill">Hazard Markers</span>
+            <span class="feature-pill">Live Tracking</span>
+            <span class="feature-pill">Severity Codes</span>
+          </div>
+          <a href="dashboards/hazard-map.html" class="btn btn-primary" style="font-size:0.72rem;padding:0.7rem 1.5rem;">Open Dashboard →</a>
+        </div>
+      </div>
+
+      <!-- V2V Collision Dashboard Preview -->
+      <div class="dash-card">
+        <div class="dash-preview">
+          <div class="preview-v2v">
+            <!-- Rings -->
+            <div class="v2v-circle" style="width:200px;height:200px;animation-delay:0s"></div>
+            <div class="v2v-circle" style="width:140px;height:140px;animation-delay:1s"></div>
+            <div class="v2v-circle" style="width:80px;height:80px;animation-delay:2s"></div>
+            <!-- Cars -->
+            <div class="v2v-car" style="background:var(--accent);top:38%;left:42%;box-shadow:0 0 8px var(--accent)"></div>
+            <div class="v2v-car" style="background:var(--accent2);top:55%;left:55%;box-shadow:0 0 8px var(--accent2)"></div>
+            <!-- Alert badge -->
+            <div class="alert-badge alert-safe" style="top:12px;right:12px">● SAFE · 87m</div>
+            <div class="map-label" style="bottom:8px;left:10px">DCPA/TTC Collision Model</div>
+          </div>
+        </div>
+        <div class="dash-info">
+          <h3 class="dash-title">V2V Collision Dashboard</h3>
+          <p class="dash-desc">Leaflet.js real-time map with DCPA/TTC collision risk. Distance chart, alert levels (SAFE → WARNING → CRITICAL), and BLE neighbor tracking.</p>
+          <div class="dash-features">
+            <span class="feature-pill">Leaflet.js</span>
+            <span class="feature-pill">V2V DCPA/TTC</span>
+            <span class="feature-pill">Distance Chart</span>
+            <span class="feature-pill">Collision Alerts</span>
+          </div>
+          <a href="dashboards/v2v-collision.html" class="btn btn-primary" style="font-size:0.72rem;padding:0.7rem 1.5rem;">Open Dashboard →</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- PERFORMANCE -->
+<section class="perf-section">
+  <div class="container">
+    <p class="section-tag">Verified Performance</p>
+    <h2 class="section-title">Production-Grade.<br/>98/100 System Score.</h2>
+    <table class="perf-table">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Value</th>
+          <th>Status</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>End-to-End Latency</td>
+          <td class="val">7–10 seconds</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:98%"></div></div></td>
+        </tr>
+        <tr>
+          <td>Hazard Classification Accuracy</td>
+          <td class="val">92–99% per class</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:97%"></div></div></td>
+        </tr>
+        <tr>
+          <td>System Uptime (72h test)</td>
+          <td class="val">99.9%</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:99%"></div></div></td>
+        </tr>
+        <tr>
+          <td>BigQuery Throughput</td>
+          <td class="val">100K rows/sec</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:100%"></div></div></td>
+        </tr>
+        <tr>
+          <td>Concurrent Vehicles</td>
+          <td class="val">100+ verified</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:90%"></div></div></td>
+        </tr>
+        <tr>
+          <td>V2V Collision Detection Range</td>
+          <td class="val">200m BLE</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:98%"></div></div></td>
+        </tr>
+        <tr>
+          <td>GPS Coordinate Precision</td>
+          <td class="val">±5m (6 decimals)</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:95%"></div></div></td>
+        </tr>
+        <tr>
+          <td>Monthly Cloud Cost / Vehicle</td>
+          <td class="val">~$14</td>
+          <td>✅ PASS</td>
+          <td><div class="perf-bar-wrap"><div class="perf-bar" style="width:95%;background:var(--accent3)"></div></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section class="roadmap-section" id="roadmap">
+  <div class="container">
+    <p class="section-tag">Product Roadmap</p>
+    <h2 class="section-title">From Hackathon to<br/>Global Deployment</h2>
+    <div class="roadmap-grid">
+      <div class="roadmap-card done">
+        <p class="roadmap-version">V1.0</p>
+        <p class="roadmap-label">✅ SHIPPED · DEC 2025</p>
+        <div class="roadmap-items">
+          <div class="roadmap-item"><span class="dot"></span>4-node IMU + GPS firmware</div>
+          <div class="roadmap-item"><span class="dot"></span>Cloud Run ingestion</div>
+          <div class="roadmap-item"><span class="dot"></span>Vertex AI CNN classifier</div>
+          <div class="roadmap-item"><span class="dot"></span>BLE V2V collision alerts</div>
+          <div class="roadmap-item"><span class="dot"></span>Leaflet + Google Maps dashboards</div>
+        </div>
+      </div>
+      <div class="roadmap-card active">
+        <p class="roadmap-version">V1.5</p>
+        <p class="roadmap-label">🔄 IN PROGRESS · Q1 2026</p>
+        <div class="roadmap-items">
+          <div class="roadmap-item"><span class="dot"></span>HTTPS/SSL on endpoints</div>
+          <div class="roadmap-item"><span class="dot"></span>SPIFFS local buffering</div>
+          <div class="roadmap-item"><span class="dot"></span>TFLite on-device inference</div>
+          <div class="roadmap-item"><span class="dot"></span>Kalman filter sensor fusion</div>
+          <div class="roadmap-item"><span class="dot"></span>WebSocket real-time dashboard</div>
+        </div>
+      </div>
+      <div class="roadmap-card soon">
+        <p class="roadmap-version">V2.0</p>
+        <p class="roadmap-label">📅 Q2–Q3 2026</p>
+        <div class="roadmap-items">
+          <div class="roadmap-item"><span class="dot"></span>NB-IoT / LTE-M cellular</div>
+          <div class="roadmap-item"><span class="dot"></span>BLE mesh extended range</div>
+          <div class="roadmap-item"><span class="dot"></span>PI App (iOS + Android)</div>
+          <div class="roadmap-item"><span class="dot"></span>Emergency services API</div>
+          <div class="roadmap-item"><span class="dot"></span>Road heatmap analytics</div>
+        </div>
+      </div>
+      <div class="roadmap-card future">
+        <p class="roadmap-version">V2.5+</p>
+        <p class="roadmap-label">🔭 2026–2027</p>
+        <div class="roadmap-items">
+          <div class="roadmap-item"><span class="dot"></span>Federated ML updates</div>
+          <div class="roadmap-item"><span class="dot"></span>200+ vehicle support</div>
+          <div class="roadmap-item"><span class="dot"></span>Insurance API integration</div>
+          <div class="roadmap-item"><span class="dot"></span>Global city deployments</div>
+          <div class="roadmap-item"><span class="dot"></span>RIaaS subscriptions</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo"><span>PLANET</span>-AI</div>
+    <ul class="footer-links">
+      <li><a href="dashboards/v2v-collision.html">V2V Dashboard</a></li>
+      <li><a href="dashboards/hazard-map.html">Hazard Map</a></li>
+      <li><a href="setup.html">Setup</a></li>
+    </ul>
+    <span class="footer-hackathon">GCP × KFUPM HACKATHON 2025</span>
+    <p class="footer-copy">© 2025 Nalini Singh Rajput · PLANET-AI Team</p>
+  </div>
+</footer>
+
+<script>
+// Animate perf bars on scroll
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('.perf-bar').forEach(b => {
+        b.style.width = b.style.width; // trigger reflow
+      });
+    }
+  });
+});
+document.querySelectorAll('.perf-table').forEach(t => observer.observe(t));
+
+// Live counter animation for hero stats
+function animateCounter(el, target, suffix='') {
+  let start = 0;
+  const duration = 1800;
+  const step = timestamp => {
+    if (!start) start = timestamp;
+    const progress = Math.min((timestamp - start) / duration, 1);
+    const val = Math.floor(progress * target);
+    el.textContent = val + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = target + suffix;
+  };
+  requestAnimationFrame(step);
+}
+
+const statObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      statObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+</script>
+</body>
+</html>
