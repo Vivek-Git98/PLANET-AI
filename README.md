@@ -742,7 +742,7 @@ This project is licensed under the **MIT License** — see [LICENSE](LICENSE) fo
 
 **© 2025 / PLANET-AI Team. All rights reserved.**
 
-All video content in this repository — including sensor placement demonstrations, real-world data collection drive footage, and live system demos — are original works produced by the PLANET-AI team and remain the exclusive intellectual property of Vivek Kumar. Reproduction, redistribution, or reuse of any video content requires written permission.
+All video content in this repository — including sensor placement demonstrations, real-world data collection drive footage, and live system demos — are original works produced by the PLANET-AI team and remain the exclusive intellectual property of VIVEK KUMAR. Reproduction, redistribution, or reuse of any video content requires written permission.
 
 ---
 
